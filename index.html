@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko – Toko Sejahtera</title><style>
+:root{--bg:#FAFAF7;--card:#fff;--ink:#1C2321;--mut:#66706d;--pri:#0E5E57;--acc:#E8B23A;--line:#e3e6e2}
+@media(prefers-color-scheme:dark){:root{--bg:#121816;--card:#1b2320;--ink:#ecefed;--mut:#9aa5a1;--pri:#4fb3a7;--line:#2c3632;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+.wrap{max-width:560px;margin:auto;padding:20px 16px 100px}
+h1{font-size:1.8rem;margin:.2em 0}p{color:var(--mut)}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;background:var(--pri);color:#fff;text-decoration:none;display:inline-block}
+.alt{background:transparent;color:var(--pri);border:1px solid var(--pri)}
+.full{width:100%;text-align:center}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin:12px 0}
+.tabs button{white-space:nowrap}
+.item{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.ico{font-size:2rem;width:52px;height:52px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.grow{flex:1}.grow b{display:block}.mut{color:var(--mut);font-size:.9rem}
+.hide{display:none}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#25D366;color:#fff;border-radius:999px;padding:14px 18px;font-weight:700;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:10}
+</style></head><body><div class="wrap">
+<div class="top"><h1>Halo, <span id="hi"></span></h1><div style="display:flex;gap:8px"><a id="dash" class="btn hide" href="admin.html">Admin</a><a class="btn alt" href="alamat.html">📍 Lokasi</a><button class="alt" onclick="logout()">Log out</button></div></div>
+<div class="tabs" id="tabs"></div>
+<div id="list"></div>
+<a class="btn full" href="bayar.html" style="margin-top:16px">Lihat pesanan (<span id="cnt">0</span>)</a>
+</div>
+<a id="chat" class="fab" target="_blank" rel="noopener">💬 Chat penjual</a>
+<script>
+// GANTI dengan nomor WhatsApp penjual (format 62, tanpa 0 di depan)
+const NO_PENJUAL="6281234567890";
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+document.getElementById("chat").href="https://wa.me/"+NO_PENJUAL+"?text="+encodeURIComponent("Halo kak, saya mau tanya produk di Toko Sejahtera.");
+const user=get("user",null);if(!user)location.replace("login.html");
+const PRODUK=get("produk",null)||{
+ "Makanan":[["m1","Beras 5kg",72000,"🍚"],["m2","Mi Instan (5)",15000,"🍜"],["m3","Telur 1kg",29000,"🥚"]],
+ "Minuman":[["d1","Kopi Bubuk 200g",25000,"☕"],["d2","Teh Celup (25)",9000,"🍵"],["d3","Air Mineral 1,5L",6000,"💧"]],
+ "Elektronik":[["e1","Charger HP",65000,"🔌"],["e2","Earphone",80000,"🎧"],["e3","Lampu LED 12W",30000,"💡"]],
+ "Pakaian":[["p1","Kaos Polos",55000,"👕"],["p2","Celana Jeans",150000,"👖"],["p3","Sandal",35000,"🩴"]]};
+set("produk",PRODUK);
+let kat=Object.keys(PRODUK)[0],cart=get("cart",{});
+const rp=x=>"Rp"+x.toLocaleString("id-ID");
+function render(){
+ hi.textContent=user.nama;dash.classList.toggle("hide",!user.admin);
+ cnt.textContent=Object.values(cart).reduce((a,b)=>a+b,0);
+ tabs.innerHTML=Object.keys(PRODUK).map(k=>`<button class="${k===kat?"":"alt"}" onclick="kat='${k}';render()">${k}</button>`).join("");
+ list.innerHTML=(PRODUK[kat]||[]).map(([id,n,h,i])=>`<div class="item"><div class="ico">${i}</div><div class="grow"><b>${n}</b><span class="mut">${rp(h)}${cart[id]?` · ${cart[id]} di keranjang`:""}</span></div><button onclick="beli('${id}')">Beli</button></div>`).join("");
+}
+function beli(id){cart[id]=(cart[id]||0)+1;set("cart",cart);location.href="bayar.html"}
+function logout(){try{localStorage.removeItem("user")}catch(e){}location.href="login.html"}
+if(user)render();
+</script>
+</body></html>

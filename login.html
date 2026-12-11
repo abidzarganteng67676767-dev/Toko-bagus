@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masuk – Toko Sejahtera</title><style>
+:root{--bg:#FAFAF7;--card:#fff;--ink:#1C2321;--mut:#66706d;--pri:#0E5E57;--acc:#E8B23A;--line:#e3e6e2}
+@media(prefers-color-scheme:dark){:root{--bg:#121816;--card:#1b2320;--ink:#ecefed;--mut:#9aa5a1;--pri:#4fb3a7;--line:#2c3632;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+.wrap{max-width:560px;margin:auto;padding:20px 16px 100px}
+h1{font-size:1.8rem;margin:.2em 0}h2{font-size:1.15rem;margin:1.2em 0 .4em}p{color:var(--mut)}
+input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;margin:6px 0 12px}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;background:var(--pri);color:#fff;text-decoration:none;display:inline-block}
+.alt{background:transparent;color:var(--pri);border:1px solid var(--pri)}
+.full{width:100%;text-align:center}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin:12px 0}
+.tabs button{white-space:nowrap}
+.note{background:var(--acc);color:#1C2321;padding:12px;border-radius:10px;margin:12px 0}
+.hide{display:none}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#25D366;color:#fff;border-radius:999px;padding:14px 18px;font-weight:700;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:10}
+</style></head><body><div class="wrap">
+<h1>Toko Sejahtera</h1>
+<div class="tabs"><button id="tMasuk" onclick="mode('masuk')">Masuk</button><button id="tDaftar" class="alt" onclick="mode('daftar')">Buat akun</button></div>
+<div id="fNama" class="hide"><label>Nama<input id="nama"></label></div>
+<label>Nomor HP<input id="hp" inputmode="tel" placeholder="08xxxxxxxxxx"></label>
+<label>Kata sandi<input id="pw" type="password"></label>
+<div id="msg" class="note hide"></div>
+<button id="go" class="full" onclick="kirim()">Masuk</button>
+</div>
+<a id="chat" class="fab" target="_blank" rel="noopener">💬 Chat penjual</a>
+<script>
+// Nomor HP yang otomatis jadi admin pertama (ganti dengan nomormu)
+const ADMIN_AWAL=["081234567890"];
+// GANTI dengan nomor WhatsApp penjual (format 62, tanpa 0 di depan)
+const NO_PENJUAL="6281234567890";
+let m="masuk";
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+document.getElementById("chat").href="https://wa.me/"+NO_PENJUAL+"?text="+encodeURIComponent("Halo kak, saya mau tanya soal pesanan di Toko Sejahtera.");
+if(get("user",null))location.href="toko.html";
+function mode(x){m=x;fNama.classList.toggle("hide",x!=="daftar");go.textContent=x==="daftar"?"Buat akun":"Masuk";
+ tMasuk.className=x==="masuk"?"":"alt";tDaftar.className=x==="daftar"?"":"alt";msg.classList.add("hide")}
+function info(t){msg.textContent=t;msg.classList.remove("hide")}
+function kirim(){
+ const akun=get("akun",{}),h=hp.value.trim(),p=pw.value;
+ if(h.length<10||p.length<4)return info("Nomor HP minimal 10 digit dan kata sandi minimal 4 karakter.");
+ if(m==="daftar"){
+  if(!nama.value.trim())return info("Isi nama dulu.");
+  if(akun[h])return info("Nomor ini sudah terdaftar. Silakan masuk.");
+  akun[h]={nama:nama.value.trim(),pw:p};set("akun",akun);
+ }else if(!akun[h]||akun[h].pw!==p)return info("Nomor HP atau kata sandi salah.");
+ const adm=!!akun[h].admin||ADMIN_AWAL.includes(h);if(adm&&!akun[h].admin){akun[h].admin=true;set("akun",akun)}
+ set("user",{hp:h,nama:akun[h].nama,admin:adm});location.href=adm?"admin.html":"toko.html";
+}
+</script>
+</body></html>

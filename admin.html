@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Admin – Toko Sejahtera</title><style>
+:root{--bg:#FAFAF7;--card:#fff;--ink:#1C2321;--mut:#66706d;--pri:#0E5E57;--acc:#E8B23A;--line:#e3e6e2}
+@media(prefers-color-scheme:dark){:root{--bg:#121816;--card:#1b2320;--ink:#ecefed;--mut:#9aa5a1;--pri:#4fb3a7;--line:#2c3632;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+.wrap{max-width:560px;margin:auto;padding:20px 16px 100px}
+h1{font-size:1.8rem;margin:.2em 0}h2{font-size:1.15rem;margin:1.2em 0 .4em}p{color:var(--mut)}
+input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;margin:6px 0 12px}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;background:var(--pri);color:#fff;text-decoration:none;display:inline-block}
+.alt{background:transparent;color:var(--pri);border:1px solid var(--pri)}
+.full{width:100%;text-align:center}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin:12px 0}
+.tabs button{white-space:nowrap}
+.item{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.ico{font-size:2rem;width:52px;height:52px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.grow{flex:1}.grow b{display:block}.mut{color:var(--mut);font-size:.9rem}
+.opt{display:flex;gap:10px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card)}
+</style></head><body><div class="wrap">
+<div class="top"><h1>Dashboard</h1><div style="display:flex;gap:8px"><a class="btn alt" href="toko.html">Toko</a><button class="alt" onclick="logout()">Log out</button></div></div>
+<div id="stat" class="opt"></div>
+<div class="tabs" id="tabs"></div>
+<div id="isi"></div>
+</div><script>
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const u=get("user",null);if(!u||!u.admin)location.replace("login.html");
+const rp=x=>"Rp"+Number(x).toLocaleString("id-ID");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let tab="pesanan";
+function render(){
+ const ps=get("pesanan",[]),pr=get("produk",{}),ak=get("akun",{});
+ stat.innerHTML=`<div class="grow"><b>${ps.length}</b><span class="mut">Pesanan</span></div><div class="grow"><b>${rp(ps.filter(p=>p.status!=="Batal").reduce((s,p)=>s+p.total,0))}</b><span class="mut">Pendapatan</span></div><div class="grow"><b>${Object.keys(ak).length}</b><span class="mut">Akun</span></div>`;
+ tabs.innerHTML=[["pesanan","Pesanan"],["produk","Produk"],["akun","Akun & Admin"]].map(([k,n])=>`<button class="${k===tab?"":"alt"}" onclick="tab='${k}';render()">${n}</button>`).join("");
+ if(tab==="pesanan")isi.innerHTML=ps.length?ps.slice().reverse().map(p=>`<div class="opt" style="display:block"><b>${esc(p.nama)} · ${rp(p.total)}</b><div class="mut">${esc(p.waktu)} · ${p.metode}</div><div class="mut">${p.item.map(i=>esc(i[0])+" ×"+i[1]).join(", ")}</div><div class="mut">${esc(p.alamat)}</div><div class="tabs">${["Baru","Diproses","Dikirim","Selesai","Batal"].map(s=>`<button class="${s===p.status?"":"alt"}" onclick="status(${p.id},'${s}')">${s}</button>`).join("")}</div></div>`).join(""):"<p>Belum ada pesanan.</p>";
+ if(tab==="produk")isi.innerHTML=Object.entries(pr).map(([k,l])=>`<h2>${esc(k)}</h2>`+l.map(([id,n,h,i])=>`<div class="item"><div class="ico">${i}</div><div class="grow"><b>${esc(n)}</b><input type="number" value="${h}" onchange="harga('${k}','${id}',this.value)" style="margin:4px 0"></div><button class="alt" onclick="hapusP('${k}','${id}')">Hapus</button></div>`).join("")).join("")+
+  `<h2>Tambah produk</h2><input id="pk" placeholder="Kategori (mis. Makanan)"><input id="pn" placeholder="Nama produk"><input id="ph" type="number" placeholder="Harga"><input id="pi" placeholder="Emoji ikon, mis. 🍞"><button class="full" onclick="tambahP()">Tambah produk</button>`;
+ if(tab==="akun")isi.innerHTML=Object.entries(ak).map(([hp,a])=>`<div class="item"><div class="grow"><b>${esc(a.nama)}${a.admin?" · Admin":""}</b><span class="mut">${esc(hp)}</span></div>${hp===u.hp?"<span class='mut'>Kamu</span>":`<button class="${a.admin?"alt":""}" onclick="jadiAdmin('${hp}')">${a.admin?"Cabut admin":"Jadikan admin"}</button>`}</div>`).join("");
+}
+function status(id,s){const ps=get("pesanan",[]);ps.find(p=>p.id===id).status=s;set("pesanan",ps);render()}
+function harga(k,id,v){const pr=get("produk",{});pr[k].find(p=>p[0]===id)[2]=Number(v)||0;set("produk",pr)}
+function hapusP(k,id){const pr=get("produk",{});pr[k]=pr[k].filter(p=>p[0]!==id);if(!pr[k].length)delete pr[k];set("produk",pr);render()}
+function tambahP(){const k=pk.value.trim(),n=pn.value.trim(),h=Number(ph.value);if(!k||!n||!h)return;
+ const pr=get("produk",{});(pr[k]=pr[k]||[]).push(["x"+Date.now(),n,h,pi.value.trim()||"📦"]);set("produk",pr);render()}
+function jadiAdmin(hp){const ak=get("akun",{});ak[hp].admin=!ak[hp].admin;set("akun",ak);render()}
+function logout(){try{localStorage.removeItem("user")}catch(e){}location.href="login.html"}
+if(u&&u.admin)render();
+</script>
+</body></html>
